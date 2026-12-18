@@ -47,17 +47,21 @@ web:
   #  path: /ws
   #  handler: ::websocket_handler   # proc {event sock data}
 
-  authenticator:
-    secret: d00K3R$w@@rm33!$$
-    url: https://authenticatorapi.com/
-    enabled: true
 
-  jwt:
-    secret: 12345678910A
-
-  credentials:
-    username: test
-    password: test
+# users in the database (./app.tcl generate auth; ./app.tcl user add NAME -roles admin)
+auth:
+  enabled: true
+  # signs the sessions; in production AUTH_SECRET is required
+  secret: ${AUTH_SECRET:-insecure-dev-secret-change-me-0123456789}
+  max_age: 86400
+  secure_cookie: false
+  login: /login
+  logout: /logout
+  home: /
+  issuer: trails-app
+  #rules:
+  #  - path: /reports
+  #    roles: admin,manager
 
 datasource:
   migrations: ./app/migrations

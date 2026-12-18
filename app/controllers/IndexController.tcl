@@ -6,8 +6,10 @@ namespace eval ::controllers {
 
   # Answers at /: the actions are /<action> and /<action>/:id
   oo::class create IndexController {
+    # /admin needs the role admin, /me any user; the rest is public
     Controller {
       allowed-methods {data post}
+      roles {admin admin me *}
     }
 
     constructor {} {
@@ -51,6 +53,18 @@ namespace eval ::controllers {
 
     method x4 {req} {
       return {html {<html><body><h1>hello, trails!</h1></body></html>}}
+    }
+
+    method admin {req} {
+      my render -html [document -title Admin {
+        h1 - "Admin"
+        p - "Hello, [req get $req user]: roles [join [req get $req roles] {, }]"
+        form -method post -action /logout { button - Logout }
+      }]
+    }
+
+    method me {req} {
+      my json [dict create user [req get $req user] roles [req get $req roles]] {user str roles {list str}}
     }
 
     # JSON from a dict, with a template of sjson

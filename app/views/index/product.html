@@ -15,6 +15,7 @@
     <p>{{product.description}}</p>
 {% if product.available %}
     <form method="post" action="/cart/add/{{product.id}}" class="d-flex gap-2">
+      {{csrf_field|safe}}
       <input type="number" name="quantity" value="1" min="1" max="{{product.stock}}" class="form-control qty">
       <button class="btn btn-primary"><i class="fa fa-cart-plus"></i> Adicionar ao carrinho</button>
     </form>

@@ -14,6 +14,7 @@
 </table>
 <p>{{order.address}}<br>{{order.city}} · {{order.zip}}</p>
 <form method="post" action="/admin/orders/status/{{order.id}}" class="d-flex gap-2 col-md-5">
+  {{csrf_field|safe}}
   <select name="status" class="form-select">
 {% for s in statuses %}
 {% if s.selected %}

@@ -11,6 +11,7 @@
   </div>
 {% endif %}
   <form method="post" action="/account/signup">
+    {{csrf_field|safe}}
     <div class="mb-3"><label class="form-label" for="name">Nome</label>
       <input id="name" name="name" value="{{info.name}}" class="form-control" required autofocus></div>
     <div class="mb-3"><label class="form-label" for="email">E-mail</label>

@@ -19,6 +19,7 @@
 {% if user %}
           <a class="nav-link" href="/account"><i class="fa fa-user"></i> {{user}}</a>
           <form method="post" action="/logout" class="d-inline">
+            {{csrf_field|safe}}
             <button class="btn btn-link nav-link">Sair</button>
           </form>
 {% else %}

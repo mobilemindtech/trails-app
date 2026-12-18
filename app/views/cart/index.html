@@ -15,6 +15,7 @@
       <td>{{it.price}}</td>
       <td>
         <form method="post" action="/cart/quantity/{{it.product_id}}" class="d-flex gap-2">
+          {{csrf_field|safe}}
           <input type="number" name="quantity" value="{{it.quantity}}" min="0" max="{{it.stock}}" class="form-control form-control-sm qty">
           <button class="btn btn-sm btn-outline-secondary">Atualizar</button>
         </form>
@@ -22,6 +23,7 @@
       <td class="text-end">{{it.subtotal}}</td>
       <td class="text-end">
         <form method="post" action="/cart/remove/{{it.product_id}}">
+          {{csrf_field|safe}}
           <button class="btn btn-sm btn-outline-danger" title="Remover"><i class="fa fa-trash"></i></button>
         </form>
       </td>

@@ -3,6 +3,7 @@
 {% block body %}
 <h1 class="h3 mb-4"><a href="/admin/products" class="text-decoration-none">Produtos</a> / {{item.name}}</h1>
 <form method="post" action="/admin/products/{{item.id}}" enctype="multipart/form-data" class="col-md-8">
+  {{csrf_field|safe}}
   <input type="hidden" name="_method" value="PUT">
 {% include form.html %}
   <button class="btn btn-primary">Salvar</button>

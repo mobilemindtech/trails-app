@@ -62,4 +62,29 @@ test clean_carts_job {items of carts not changed for 30 days go} -setup fresh -b
   list [$cart count old0000000000000000] [$cart count new0000000000000000]
 } -result {0 1}
 
+# the token of a page: {token cookie}
+proc page_token {resp {cookie ""}} {
+  regexp {name="_csrf" value="([0-9a-f.]+)"} [body $resp] -> t
+  foreach {k v} [dict get $resp headers] {
+    if {[string equal -nocase $k set-cookie] && [string match csrf=* $v]} {
+      set cookie [lindex [split $v {;}] 0]
+    }
+  }
+  list $t $cookie
+}
+
+test csrf_as_a_browser {the token of the login page; after the login, a new one} -setup fresh -body {
+  make_user ana@x.com
+  lassign [page_token [request GET /login]] t c
+  set form [list username ana@x.com password senha-1234 _csrf $t]
+  set forged [request POST /login -csrf 0 -form [list username ana@x.com password senha-1234]]
+  set login [request POST /login -csrf 0 -form $form -headers [list cookie $c]]
+  set session [session_of $login]
+  # the token of before the login is not taken with the session
+  set old [request POST /logout -csrf 0 -form [list _csrf $t] -headers [list cookie "$session; $c"]]
+  lassign [page_token [request GET /account -headers [list cookie "$session; $c"]] $c] t2 c2
+  set out [request POST /logout -csrf 0 -form [list _csrf $t2] -headers [list cookie "$session; $c2"]]
+  list [st $forged] [st $login] [st $old] [expr {$t2 ne $t}] [st $out]
+} -result {403 303 403 1 303}
+
 cleanupTests

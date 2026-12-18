@@ -5,7 +5,8 @@ namespace import ::trails::domain::ActiveRecord
 namespace eval ::domain {
 
   # Customers and admins (roles customer, admin). auth uses username,
-  # password, roles, active and totp_secret
+  # password, roles, active, totp_secret, totp_step (a code is not used
+  # twice) and session_version (the logout ends the session on the server)
   oo::class create User {
     ActiveRecord {
       table_name app_user
@@ -16,6 +17,8 @@ namespace eval ::domain {
         roles       {{roles_ string}        {json roles str}}
         active      {{active_ bool}         {json active bool}}
         totp_secret {{totp_secret_ string}}
+        totp_step   {{totp_step_ int}}
+        session_version {{session_version_ int}}
         name        {{name_ string}         {json name str}}
         created_at  {{created_at_ int}}
       }

@@ -17,7 +17,7 @@
   </div>
   <div class="mb-3"><label class="form-label" for="image">Imagem (JPEG, PNG, WebP ou GIF, até 2 MB)</label>
 {% if item.image_url %}
-    <div class="mb-2"><img src="{{item.image_url}}" class="rounded product-img" style="width:8rem" alt=""></div>
+    <div class="mb-2"><img src="{{item.image_url}}" class="rounded product-img img-w-8" alt=""></div>
 {% endif %}
     <input id="image" type="file" name="image" accept="image/*" class="form-control"></div>
   <div class="form-check mb-3">

@@ -3,3 +3,8 @@
 .price { font-weight: 600; }
 .qty { width: 5rem; }
 .login-box { max-width: 24rem; }
+
+/* sizes of images (no inline styles: the CSP refuses them) */
+.img-w-8 { width: 8rem; }
+.img-w-35 { width: 3.5rem; }
+.col-w-4 { width: 4rem; }

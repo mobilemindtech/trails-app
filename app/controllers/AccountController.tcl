@@ -31,7 +31,8 @@ namespace eval ::controllers {
       set info [dict create name [string trim [dict getdef $in name ""]] email [string trim [dict getdef $in email ""]]]
       set errors {}
       if {[dict get $info name] eq ""} { lappend errors "informe o nome" }
-      if {![regexp {^[^@\s]+@[^@\s]+\.[^@\s]+$} [dict get $info email]]} { lappend errors "e-mail inválido" }
+      # the address the mails go to: one address, nothing more
+      if {[::trails::mail::addr_spec [dict get $info email]] ne [dict get $info email]} { lappend errors "e-mail inválido" }
       if {[dict getdef $in password ""] ne [dict getdef $in password2 ""]} { lappend errors "as senhas não conferem" }
       if {![llength $errors]} {
         try {
@@ -75,35 +76,43 @@ namespace eval ::controllers {
         error $error required [expr {[req query $req required] ne ""}]]
     }
 
-    # POST /account/enable_2fa: the secret and a code of the app
+    # POST /account/enable_2fa: the password, the secret and a code of the
+    # app. The sessions of before end (they were not made with a code);
+    # this one goes on, with a new cookie
     method enable_2fa {req} {
       set secret [req form $req secret]
       set user [::trails::auth::current_user $req]
       try {
+        if {![::trails::auth::password::verify [req form $req password] [$user prop password]]} {
+          return [my SecurityPage $req 0 [$user prop username] "senha incorreta" 422]
+        }
         if {![regexp {^[A-Z2-7]{16,64}$} $secret] || ![::trails::auth::totp::verify $secret [req form $req code]]} {
           return [my SecurityPage $req 0 [$user prop username] "código inválido: confira o relógio do celular" 422]
         }
         $user prop totp_secret $secret
+        $user prop totp_step [::trails::auth::totp::step_of $secret [req form $req code]]
         $user save
+        return [::trails::auth::start_session [my redirect /account/security 303] $user]
       } finally {
         $user destroy
       }
-      my redirect /account/security 303
     }
 
-    # POST /account/disable_2fa: needs a code of the app
+    # POST /account/disable_2fa: the password and a code of the app
     method disable_2fa {req} {
       set user [::trails::auth::current_user $req]
       try {
-        if {![::trails::auth::totp::verify [$user prop totp_secret] [req form $req code]]} {
-          return [my SecurityPage $req 1 [$user prop username] "código inválido" 422]
+        if {![::trails::auth::password::verify [req form $req password] [$user prop password]]
+            || ![::trails::auth::use_totp $user [req form $req code]]} {
+          return [my SecurityPage $req 1 [$user prop username] "senha ou código inválido" 422]
         }
         $user prop totp_secret ""
+        $user prop totp_step ""
         $user save
+        return [::trails::auth::start_session [my redirect /account/security 303] $user]
       } finally {
         $user destroy
       }
-      my redirect /account/security 303
     }
   }
 }

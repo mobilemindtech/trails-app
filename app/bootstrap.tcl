@@ -18,7 +18,7 @@ trails::on stop {
 namespace eval ::shop {
   proc seed {} {
     if {[info exists ::env(ADMIN_EMAIL)] && [info exists ::env(ADMIN_PASSWORD)]
-        && [::domain::User find {username = :u} [dict create u $::env(ADMIN_EMAIL)]] eq ""} {
+        && ![::domain::User exists {lower(username) = lower(:u)} [dict create u $::env(ADMIN_EMAIL)]]} {
       [::trails::auth::create_user $::env(ADMIN_EMAIL) $::env(ADMIN_PASSWORD) admin {name Admin created_at 0}] destroy
       ${::trails::app::log}::info "shop: admin $::env(ADMIN_EMAIL) created"
     }

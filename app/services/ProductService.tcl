@@ -35,18 +35,22 @@ namespace eval ::services {
     # Save an uploaded image (a dict of req files: name filename type data)
     # as the image of the product, at /public/products/<file>
     # Raise a validation error when the upload is not an image we take
+    # The type comes from the bytes, not from what the browser said: a file
+    # that is not one of these images is refused, whatever its name
     method check_image {upload} {
-      if {![dict exists $ImageTypes [string tolower [dict get $upload type]]]} {
-        ::trails::services::invalid {image "a imagem deve ser JPEG, PNG, WebP ou GIF"}
-      }
-      if {[string length [dict get $upload data]] > 2 * 1024 * 1024} {
+      set data [dict get $upload data]
+      if {[string length $data] > 2 * 1024 * 1024} {
         ::trails::services::invalid {image "a imagem deve ter até 2 MB"}
       }
+      set type [::shop::image_type $data]
+      if {$type eq ""} {
+        ::trails::services::invalid {image "a imagem deve ser JPEG, PNG, WebP ou GIF"}
+      }
+      return $type
     }
 
     method attach_image {product upload} {
-      my check_image $upload
-      set type [string tolower [dict get $upload type]]
+      set type [my check_image $upload]
       set data [dict get $upload data]
       set dir [::shop::uploads_dir]/products
       file mkdir $dir
@@ -75,6 +79,15 @@ namespace eval ::services {
 }
 
 namespace eval ::shop {
+  # The MIME type of an image from its first bytes, or ""
+  proc image_type {data} {
+    if {[string range $data 0 2] eq "\xff\xd8\xff"} { return image/jpeg }
+    if {[string range $data 0 7] eq "\x89PNG\r\n\x1a\n"} { return image/png }
+    if {[string range $data 0 5] in {GIF87a GIF89a}} { return image/gif }
+    if {[string range $data 0 3] eq "RIFF" && [string range $data 8 11] eq "WEBP"} { return image/webp }
+    return ""
+  }
+
   proc uploads_dir {} {
     ::trails::configs::config getdef shop uploads ./data/uploads
   }

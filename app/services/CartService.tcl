@@ -52,10 +52,13 @@ namespace eval ::services {
         if {$it eq ""} {
           set it [::domain::CartItem new cart_token $token product_id $product_id quantity 0]
         }
-        set q [expr {min([$it prop quantity] + $quantity, [$p prop stock])}]
-        $it props quantity $q updated_at [clock seconds]
-        $it save
-        $it destroy
+        try {
+          set q [expr {min([$it prop quantity] + $quantity, [$p prop stock])}]
+          $it props quantity $q updated_at [clock seconds]
+          $it save
+        } finally {
+          $it destroy
+        }
       } finally {
         $p destroy
       }

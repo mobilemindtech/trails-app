@@ -18,7 +18,7 @@ namespace eval ::services {
           dict set errors $f "informe $label"
         }
       }
-      if {![dict exists $errors email] && ![regexp {^[^@\s]+@[^@\s]+\.[^@\s]+$} [dict get $info email]]} {
+      if {![dict exists $errors email] && [::trails::mail::addr_spec [dict get $info email]] ne [dict get $info email]} {
         dict set errors email "e-mail inválido"
       }
       set items [$cartService items $token]
@@ -32,9 +32,12 @@ namespace eval ::services {
         set order [::domain::Order new user_id $user_id status pending \
           total_cents [$cartService total $items] created_at [clock seconds] \
           {*}[::trails::domain::pick ::domain::Order [dict filter $info key name email address city zip]]]
-        $order save
-        set id [$order prop id]
-        $order destroy
+        try {
+          $order save
+          set id [$order prop id]
+        } finally {
+          $order destroy
+        }
         foreach it $items {
           set pid [dict get $it product_id]
           set q [dict get $it quantity]
@@ -47,8 +50,11 @@ namespace eval ::services {
           }
           set oi [::domain::OrderItem new order_id $id product_id $pid name [dict get $it name] \
                     price_cents [dict get $it price_cents] quantity $q]
-          $oi save
-          $oi destroy
+          try {
+            $oi save
+          } finally {
+            $oi destroy
+          }
         }
         $cartService clear $token
       }

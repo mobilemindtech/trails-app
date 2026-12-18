@@ -12,6 +12,8 @@
 {% if totp_on %}
   <p class="text-success"><i class="fa fa-check"></i> Ativa: o login pede o código do aplicativo.</p>
   <form method="post" action="/account/disable_2fa">
+    <div class="mb-3"><label class="form-label" for="password">Senha</label>
+      <input id="password" name="password" type="password" class="form-control" required autocomplete="current-password"></div>
     <div class="mb-3"><label class="form-label" for="code">Código atual, para desativar</label>
       <input id="code" name="code" class="form-control" inputmode="numeric" pattern="[0-9]{6}" required autocomplete="one-time-code"></div>
     <button class="btn btn-outline-danger">Desativar</button>
@@ -25,6 +27,8 @@
   </ol>
   <form method="post" action="/account/enable_2fa">
     <input type="hidden" name="secret" value="{{secret}}">
+    <div class="mb-3"><label class="form-label" for="password">Senha</label>
+      <input id="password" name="password" type="password" class="form-control" required autocomplete="current-password"></div>
     <div class="mb-3"><input name="code" class="form-control" inputmode="numeric" pattern="[0-9]{6}" required autocomplete="one-time-code" autofocus></div>
     <button class="btn btn-primary">Ativar</button>
   </form>

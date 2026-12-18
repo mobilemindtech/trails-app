@@ -1,0 +1,65 @@
+source [file join [file dirname [file dirname [file normalize [info script]]]] helper.tcl]
+
+proc session_of {resp} {
+  lindex [split [::trails::testing::header $resp set-cookie] {;}] 0
+}
+
+test logout_ends_the_session_on_the_server {a copied token stops working} -setup fresh -body {
+  set cookie [make_user ana@x.com]
+  set before [st [request GET /account -headers [list cookie $cookie]]]
+  request POST /logout -headers [list cookie $cookie]
+  list $before [st [request GET /account -headers [list cookie $cookie]]]
+} -result {200 303}
+
+test enable_2fa_needs_password_and_renews_the_session {} -setup fresh -body {
+  set old [make_user ana@x.com]
+  set secret [::trails::auth::totp::secret]
+  set code [::trails::auth::totp::code $secret]
+  set wrong [request POST /account/enable_2fa -headers [list cookie $old] -form [list secret $secret code $code password errada-99]]
+  set ok [request POST /account/enable_2fa -headers [list cookie $old] -form [list secret $secret code $code password senha-1234]]
+  set new [session_of $ok]
+  list [st $wrong] [st $ok] \
+    [st [request GET /account -headers [list cookie $old]]] \
+    [st [request GET /account -headers [list cookie $new]]]
+} -result {422 303 303 200}
+
+test totp_code_not_used_twice {} -setup fresh -body {
+  set secret [::trails::auth::totp::secret]
+  make_user ana@x.com customer $secret
+  set code [::trails::auth::totp::code $secret]
+  set form [list username ana@x.com password senha-1234 otp $code]
+  list [st [request POST /login -form $form]] [st [request POST /login -form $form]]
+} -result {303 401}
+
+test usernames_ignore_case {} -setup fresh -body {
+  make_user ana@x.com
+  set r [request POST /account/signup -form {name Ana email ANA@X.com password senha-123 password2 senha-123}]
+  set login [request POST /login -form {username Ana@X.Com password senha-1234}]
+  list [st $r] [st $login]
+} -result {422 303}
+
+test email_is_one_address {a comma would add recipients} -setup fresh -body {
+  set r [request POST /account/signup -form {name Ana email a@b.c,root@x.y password senha-123 password2 senha-123}]
+  list [st $r] [regexp {e-mail inválido} [body $r]] [llength [mails]]
+} -result {422 1 0}
+
+test image_type_from_bytes {the type the browser sends does not count} -body {
+  set png "\x89PNG\r\n\x1a\n[string repeat x 10]"
+  set ps [::trails::di::get ProductService]
+  list [::shop::image_type $png] [::shop::image_type "<svg></svg>"] [::shop::image_type "RIFF1234WEBPVP8 "] \
+    [$ps check_image [dict create type text/html data $png]] \
+    [catch {$ps check_image [dict create type image/png data "<script>"]} err] $err
+} -result {image/png {} image/webp image/png 1 {invalid: a imagem deve ser JPEG, PNG, WebP ou GIF}}
+
+test clean_carts_job {items of carts not changed for 30 days go} -setup fresh -body {
+  set id [make_product Caneca 1000 5]
+  set cart [::trails::di::get CartService]
+  $cart add old0000000000000000 $id 1
+  $cart add new0000000000000000 $id 1
+  $::tcldb::ds exec {update cart_item set updated_at_ = :t where cart_token_ = 'old0000000000000000'} \
+    [dict create t [expr {[clock seconds] - 31 * 86400}]]
+  ::trails::jobs::enqueue CleanCarts
+  list [$cart count old0000000000000000] [$cart count new0000000000000000]
+} -result {0 1}
+
+cleanupTests

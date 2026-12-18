@@ -27,16 +27,21 @@ web:
     assets:
       - ./app/assets
       - ./data/uploads
-    extensions: .css,.js,.png,.jpg,.webp,.gif,.svg,.woff,.woff2,.ttf,.eot,.map
+    # no .svg (it can run scripts); the image uploads are never svg
+    extensions: .css,.js,.png,.jpg,.webp,.gif,.woff,.woff2,.ttf,.eot,.map
 
   # middlewares of tfast (::tfast::middleware)
   middlewares:
     - request_id
-    - security_headers
+    - "security_headers csp {default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'}"
     - origin_check
     - etag
     - {path: /api, use: "cors origin *"}
     - {path: /api, use: "rate_limit limit 120 per 60"}
+    # each sign up hashes a password (~0.4 s of CPU) and sends a mail
+    - {path: /account/signup, use: "rate_limit limit 10 per 600 name signup"}
+    - {path: /account/enable_2fa, use: "rate_limit limit 10 per 300 name totp_on"}
+    - {path: /account/disable_2fa, use: "rate_limit limit 10 per 300 name totp_off"}
 
   # routes besides those of the controllers: procs of app/handlers
   routes:

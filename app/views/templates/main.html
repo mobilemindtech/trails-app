@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>
-      {% block body %}TCL :: Trails{% endblock %}
+      {% block title %}TCL :: Trails{% endblock %}
     </title>
 
     <link rel="stylesheet" href="/public/vendor/fonts/font-awesome-4.7.0/css/font-awesome.min.css">
@@ -37,13 +37,19 @@
         <div>
           <h3 class="float-md-start mb-0">trails</h3>
           <nav class="nav nav-masthead justify-content-center float-md-end">
-            <a class="nav-link active" aria-current="page" href="#">Home</a>
+{% if controller == "person" %}
+            <a class="nav-link" href="/">Home</a>
+            <a class="nav-link active" aria-current="page" href="/person">People</a>
+{% else %}
+            <a class="nav-link active" aria-current="page" href="/">Home</a>
+            <a class="nav-link" href="/person">People</a>
+{% endif %}
           </nav>
         </div>
       </header>
 
       <main class="px-3">
-	{% block body %}{% endblock %}
+        {% block body %}{% endblock %}
       </main>
 
       <footer class="mt-auto text-white-50">

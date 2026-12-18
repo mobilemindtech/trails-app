@@ -1,10 +1,9 @@
-
 {% extends templates/main.html %}
 
-{% block title %}
-trailstrauls :: index
-{% endblock %}
+{% block title %}Trails :: index{% endblock %}
 
 {% block body %}
-<h2> index </h2>
+<h1 class="mb-3">trails</h1>
+<p class="lead">index x={{x}}, y={{y}}</p>
+<p><a href="/person" class="btn btn-lg btn-light fw-bold">People ({{people}})</a></p>
 {% endblock %}

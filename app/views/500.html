@@ -1,0 +1,12 @@
+{% extends templates/main.html %}
+
+{% block title %}Trails :: error{% endblock %}
+
+{% block body %}
+<h1>500</h1>
+<p class="lead">Something went wrong.</p>
+{% if error %}
+<pre class="text-start small bg-black p-3">{{error}}</pre>
+{% endif %}
+<p><a href="/" class="btn btn-light">Home</a></p>
+{% endblock %}

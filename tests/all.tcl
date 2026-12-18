@@ -1,30 +1,5 @@
-
-
-package require tcltest
-namespace import ::tcltest::*
-
-
-#configure -verbose {skip pass error body}
-
-if {$argc != 0} {
-
-	if {[lindex $::argv 0] eq "configure"} {
-
-		foreach {action arg1 arg2} $::argv {
-			$action $arg1 arg2
-		}
-
-	} else {
-
-	    foreach {action arg} $::argv {
-	        if {[string match -* $action]} {
-	            configure $action $arg
-	        } else {
-	            $action $arg
-	        }
-	    }
-	}
-
-}
-
-runAllTests
+# Run the tests: ./app.tcl test ?-file PATTERN? ?tcltest options?
+cd [file dirname [file dirname [file normalize [info script]]]]
+set ::auto_path [linsert $::auto_path 0 [file normalize ./.tcl]]
+package require trails
+exit [::trails::testing::run_all ./tests {*}$::argv]

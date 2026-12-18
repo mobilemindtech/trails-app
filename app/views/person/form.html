@@ -1,4 +1,28 @@
-
-
-form
-
+{% if messages %}
+  <div class="alert alert-danger">
+{% for m in messages %}
+    <div>{{m}}</div>
+{% endfor %}
+  </div>
+{% endif %}
+  <div class="mb-3">
+    <label for="name" class="form-label">name</label>
+    <input type="text" id="name" name="name" value="{{item.name}}" class="form-control">
+  </div>
+  <div class="mb-3">
+    <label for="email" class="form-label">email</label>
+    <input type="text" id="email" name="email" value="{{item.email}}" class="form-control">
+  </div>
+  <div class="mb-3">
+    <label for="age" class="form-label">age</label>
+    <input type="number" id="age" name="age" value="{{item.age}}" class="form-control">
+  </div>
+  <div class="form-check mb-3">
+    <input type="hidden" name="active" value="0">
+    <input type="checkbox" id="active" name="active" value="1" class="form-check-input"
+{% if item.active %}
+      checked
+{% endif %}
+    >
+    <label for="active" class="form-check-label">active</label>
+  </div>

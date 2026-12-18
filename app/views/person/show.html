@@ -1,4 +1,27 @@
-{% extends "../templates/main.html" %}
+{% extends ../templates/main.html %}
 
-{% block body %} show action {% endblock %}
+{% block title %}Person {{item.id}}{% endblock %}
 
+{% block body %}
+<div class="card text-dark text-start">
+  <div class="card-header">
+    <h5 class="mb-0">Person {{item.id}}</h5>
+  </div>
+  <div class="card-body">
+    <dl class="row">
+    <dt class="col-sm-3">name</dt><dd class="col-sm-9">{{item.name}}</dd>
+    <dt class="col-sm-3">email</dt><dd class="col-sm-9">{{item.email}}</dd>
+    <dt class="col-sm-3">age</dt><dd class="col-sm-9">{{item.age}}</dd>
+    <dt class="col-sm-3">active</dt><dd class="col-sm-9">{{item.active}}</dd>
+    </dl>
+  </div>
+  <div class="card-footer d-flex gap-2">
+    <a href="{{base}}" class="btn btn-sm btn-secondary">Back</a>
+    <a href="{{base}}/{{item.id}}/edit" class="btn btn-sm btn-primary">Edit</a>
+    <form action="{{base}}/{{item.id}}" method="post" class="ms-auto">
+      <input type="hidden" name="_method" value="DELETE">
+      <button class="btn btn-sm btn-danger">Delete</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

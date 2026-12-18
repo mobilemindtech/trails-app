@@ -1,11 +1,15 @@
 ---
+# Values can use environment variables: ${NAME} or ${NAME:-default}
+
+log:
+  level: info              # debug, info, notice, warn, error
 
 web:
   server:
     port: 5151
     workers: 1
     hostname: 0.0.0.0
-    backend: pure
+    #log: -                # access log: a file, or - for stdout
 
   template:
     views: ./app/views
@@ -13,21 +17,35 @@ web:
       file: ::SimpleTemplater::render
       text: ::SimpleTemplater::renderString
     errors:
-      - status: 500
-        template: 500.html 
-      - status: 500
-        template: 500.html 
       - status: 404
-        template: 404.html 
-      - status: 401
-        template: 401.html 
+        template: 404.html
+      - status: 500
+        template: 500.html
       - status: '*'
-        template: error.html 
+        template: error.html
 
   public:
     assets:
       - ./app/assets
     extensions: '*' # .js,.css,.png,.jpg
+
+  # middlewares of tfast (::tfast::middleware), for every path:
+  # "name ?arg ...?", or {path: /api, use: "name ?arg ...?"}
+  middlewares:
+    - request_id
+    - security_headers
+    - origin_check
+
+  # routes besides those of the controllers. handler: Controller.action
+  # or the name of a proc that takes the request
+  #routes:
+  #  - path: /hello
+  #    methods: get
+  #    handler: Index.x2
+
+  #websocket:
+  #  path: /ws
+  #  handler: ::websocket_handler   # proc {event sock data}
 
   authenticator:
     secret: d00K3R$w@@rm33!$$
@@ -41,84 +59,25 @@ web:
     username: test
     password: test
 
-  filters:
-    objects:
-      - ::filters::FilterJson
-      - ::filters::FilterHtmlTemplate
-    #enter:
-    #  - ::filters::filter_json_enter
-    #leave: 
-    #  - ::filters::filter_json_leave
-    #recover: 
-    #  - ::filters::filter_json_recover
-  routes:
-    #- path: /
-    #  handler: index_handler::index
-    #  roles: 
-    #  methods: get
-    #  
-    #- path: /app/login
-    #  handler: index_handler::index
-    #  roles: 
-    #  methods: get
-    #
-    #- path: /login
-    #  handler: login_handler::auth
-    #  roles: 
-    #  methods: post
-    #
-    #- path: /api
-    #  enter:
-    #    - login_handler::auth_token
-    #  roles: admin,root
-    #  routes:  
-    #  - path: /authenticator
-    #    routes:
-    #    - path: /enabled
-    #      methods: get
-    #      handler: api_authenticator_handler::enabled?
-    #      roles: 
-    #
-    #    - path: /pair
-    #      methods: get
-    #      handler: api_authenticator_handler::pair
-    #      roles: admin,root
-    #- path: /ws
-    #  handler: 
-    #  enter: 
-    #  roles: admin,root
-    #  methods: get
-    #  websocket: true
-
-  websocket:
-    handler: websocket_handler::handle
-    handler_msg: 
-
 datasource:
+  migrations: ./app/migrations
   dev:
-    show_sql: false
+    driver: sqlite3
+    database: ./data/dev.db
     pool_size: 1
-    database:
-      db: mydb_dev
-      user: root
-      password: 131054
-      host: localhost
-      port: 3306
+    show_sql: false
+    auto_migrate: true
   test:
-    show_sql: false
+    driver: sqlite3
+    database: ':memory:'
     pool_size: 1
-    database:
-      db: mydb_test
-      user: root
-      password: 131054
-      host: localhost
-      port: 3306
+    show_sql: false
   prod:
+    driver: mysql
+    database: mydb_prod
+    host: localhost
+    port: 3306
+    user: root
+    password: 131054
+    pool_size: 5
     show_sql: false
-    pool_size: 1
-    database:
-      db: mydb_prod
-      user: root
-      password: 131054
-      host: localhost
-      port: 3306

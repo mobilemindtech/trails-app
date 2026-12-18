@@ -30,7 +30,8 @@ namespace eval ::controllers {
         if {![llength $items]} { return [my redirect /cart 303] }
         return [my Form $req $items $info $errors 422]
       }
-      my redirect /account/order/$id?placed=1 303
+      my flash placed 1
+      my redirect /account/order/$id 303
     }
 
     method Form {req items info errors {status 200}} {

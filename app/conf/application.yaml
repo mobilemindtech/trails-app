@@ -50,6 +50,37 @@ web:
         - {path: /products, handler: ::api::products}
         - {path: "/products/:id([0-9]+)", handler: ::api::product}
 
+# the language of the site (the messages of validation, of the login and of
+# the plugins in app/i18n/pt-BR.yaml)
+i18n:
+  default: pt-BR
+  locales: [pt-BR]
+  timezone: America/Sao_Paulo
+
+# the session of the visitors (the flash messages): memory (this process),
+# database (the table trails_session) or redis (SESSION_STORE=redis)
+session:
+  store: ${SESSION_STORE:-memory}
+  secure_cookie: ${SECURE_COOKIE:-false}
+  redis:
+    host: ${REDIS_HOST:-localhost}
+    port: ${REDIS_PORT:-6379}
+    password: ${REDIS_PASSWORD}
+
+# plugins of trails
+plugins:
+  # Tcl in the server at /console: admins with the second factor
+  console:
+    enabled: ${CONSOLE:-dev}
+    setup: /account/security
+  # /metrics (Prometheus: METRICS_TOKEN), /health, /ready and /observability (admins)
+  observability:
+    metrics_token: ${METRICS_TOKEN}
+    slow_ms: 500
+  # Claude (ANTHROPIC_API_KEY): "ask the AI" in the console
+  ai:
+    effort: low
+
 auth:
   enabled: true
   # signs the sessions; in production AUTH_SECRET is required

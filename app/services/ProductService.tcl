@@ -11,21 +11,7 @@ namespace eval ::services {
       set ImageTypes {image/jpeg jpg image/png png image/webp webp image/gif gif}
     }
 
-    method validate {p} {
-      set errors {}
-      if {[string trim [$p prop name]] eq ""} {
-        dict set errors name "o nome é obrigatório"
-      }
-      if {![string is integer -strict [$p prop price_cents]] || [$p prop price_cents] < 0} {
-        dict set errors price "preço inválido"
-      }
-      if {![string is integer -strict [$p prop stock]] || [$p prop stock] < 0} {
-        dict set errors stock "estoque inválido"
-      }
-      if {[dict size $errors]} {
-        ::trails::services::invalid $errors
-      }
-    }
+    # the rules of the fields are in the model (validate of ActiveRecord)
 
     # The products of the shop: active, by name
     method visible {} {

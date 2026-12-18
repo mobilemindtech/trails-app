@@ -1,0 +1,30 @@
+source [file join [file dirname [file dirname [file normalize [info script]]]] helper.tcl]
+
+test health {alive; ready with the database} -body {
+  list [st [request GET /health]] [st [request GET /ready]] [string match {*"database"*} [body [request GET /ready]]]
+} -result {200 200 1}
+
+test observability_admins_only {the page of the numbers: admins} -setup {
+  fresh
+  set customer [make_user cliente@example.com]
+  set admin [make_user admin@example.com admin]
+} -body {
+  list [st [request GET /observability]] \
+    [st [request GET /observability -headers [list cookie $customer]]] \
+    [st [request GET /observability -headers [list cookie $admin]]] \
+    [st [request GET /observability/data -headers [list cookie $admin]]]
+} -result {303 403 200 200}
+
+test metrics_counts_the_shop {a request to the shop is in /metrics} -setup {
+  ::trails::plugins::observability::reset
+} -body {
+  request GET /
+  regexp {trails_http_requests_total\{method="GET",route="/",status="200"\} 1} \
+    [::trails::plugins::observability::metrics]
+} -result 1
+
+test console_off_in_test {the console only in dev (CONSOLE)} -body {
+  st [request GET /console]
+} -result 404
+
+cleanupTests

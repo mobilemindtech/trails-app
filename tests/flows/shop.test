@@ -35,10 +35,34 @@ test checkout_flow {} -setup fresh -body {
   set page [request GET /checkout -headers [list cookie $cookie]]
   set r [request POST /checkout/place -headers [list cookie $cookie] \
            -form {name Ana email ana@x.com address {Rua 1} city Recife zip 5000}]
-  set order [request GET [location $r] -headers [list cookie $cookie]]
+  # the message "received" is a flash: in the next page only
+  set with_flash "$cookie; [sid_of $r]"
+  set order [request GET [location $r] -headers [list cookie $with_flash]]
+  set again [request GET [location $r] -headers [list cookie $with_flash]]
   set other [request GET [location $r] -headers [list cookie [make_user bob@x.com]]]
-  list [st $page] [st $r] [location $r] [regexp {Pedido recebido} [body $order]] [st $other] [stock_of $id]
-} -result {200 303 /account/order/1?placed=1 1 404 2}
+  list [st $page] [st $r] [location $r] [regexp {Pedido recebido} [body $order]] \
+    [regexp {Pedido recebido} [body $again]] [st $other] [stock_of $id]
+} -result {200 303 /account/order/1 1 0 404 2}
+
+test cart_error_flash {the error of the cart is a flash, not in the URL} -setup fresh -body {
+  set id [make_product Caneca 4990 0]
+  set cookie "cart=abcdefghijklmnopqrstuv"
+  set r [request POST /cart/add/$id -form {quantity 5} -headers [list cookie $cookie]]
+  set page [request GET /cart -headers [list cookie "$cookie; [sid_of $r]"]]
+  list [st $r] [location $r] [regexp {alert-warning} [body $page]]
+} -result {303 /cart 1}
+
+test login_new_session_id {the session of before the login is no good after it (fixation)} -setup fresh -body {
+  set id [make_product Caneca 4990 0]
+  set cookie "cart=abcdefghijklmnopqrstuv"
+  set before [sid_of [request POST /cart/add/$id -form {quantity 5} -headers [list cookie $cookie]]]
+  [::trails::auth::create_user ana@x.com senha-1234 customer {name Ana created_at 0}] destroy
+  set r [request POST /login -form {username ana@x.com password senha-1234} -headers [list cookie "$cookie; $before"]]
+  set after [sid_of $r]
+  list [st $r] [expr {$before ne "" && $after ne "" && $after ne $before}] \
+    [regexp {alert-warning} [body [request GET /cart -headers [list cookie "$cookie; $after"]]]] \
+    [regexp {alert-warning} [body [request GET /cart -headers [list cookie "$cookie; $before"]]]]
+} -result {303 1 1 0}
 
 test admin_needs_role_and_2fa {} -setup fresh -body {
   set customer [request GET /admin -headers [list cookie [make_user c@x.com]]]

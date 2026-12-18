@@ -38,6 +38,12 @@ namespace eval ::domain {
         active      {{active_ bool}         {json active bool}}
         created_at  {{created_at_ int}}
       }
+      validate {
+        name        {required {max_length 120} {label {o nome}}}
+        description {{max_length 2000} {label {a descrição}}}
+        price_cents {required {min 0 -message {preço inválido}}}
+        stock       {required {min 0} {label {o estoque}}}
+      }
     }
   }
 
@@ -71,6 +77,13 @@ namespace eval ::domain {
         city        {{city_ string}         {json city str}}
         zip         {{zip_ string}          {json zip str}}
         created_at  {{created_at_ int}      {json created_at int}}
+      }
+      validate {
+        name    {required {max_length 120} {label nome}}
+        email   {required email {label e-mail}}
+        address {required {max_length 200} {label endereço}}
+        city    {required {max_length 80} {label cidade}}
+        zip     {required {max_length 10} {label CEP}}
       }
       belongs_to {
         user {class User fk user_id}

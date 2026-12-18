@@ -80,6 +80,7 @@ namespace eval ::controllers {
       } finally {
         $p destroy
       }
+      my flash notice "Produto salvo"
       my redirect [my base] 303
     }
 
@@ -91,13 +92,13 @@ namespace eval ::controllers {
       return ""
     }
 
-    # The fields of the form: the price in reais to cents
+    # The fields of the form in their types (the box active unchecked is
+    # 0), and the price in reais to cents (-1 when it is not a price: the
+    # rule min 0 of the model tells it)
     method Values {req} {
-      set in [my input $req]
-      set cents [::shop::to_cents [dict getdef $in price ""]]
-      dict create name [string trim [dict getdef $in name ""]] description [dict getdef $in description ""] \
-        price_cents [expr {$cents eq "" ? -1 : $cents}] stock [string trim [dict getdef $in stock 0]] \
-        active [dict getdef $in active 0]
+      set values [my bind $req -permit {name description stock active}]
+      set cents [::shop::to_cents [my param $req price]]
+      dict set values price_cents [expr {$cents eq "" ? -1 : $cents}]
     }
 
     # The values back in the form

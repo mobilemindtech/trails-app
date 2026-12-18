@@ -12,15 +12,9 @@ namespace eval ::services {
     # the stock, empties the cart and sends the confirmation (by a job).
     # Returns the id of the order
     method place {token user_id info} {
-      set errors {}
-      foreach {f label} {name nome email e-mail address endereço city cidade zip CEP} {
-        if {[string trim [dict getdef $info $f ""]] eq ""} {
-          dict set errors $f "informe $label"
-        }
-      }
-      if {![dict exists $errors email] && [::trails::mail::addr_spec [dict get $info email]] ne [dict get $info email]} {
-        dict set errors email "e-mail inválido"
-      }
+      # the form, by the rules of the model
+      set info [::trails::domain::bind ::domain::Order $info -permit {name email address city zip}]
+      set errors [::trails::validation::check $info [::trails::validation::rules_of ::domain::Order]]
       set items [$cartService items $token]
       if {![llength $items]} {
         dict set errors cart "o carrinho está vazio"
@@ -31,7 +25,7 @@ namespace eval ::services {
       ::domain::Order with_transaction {
         set order [::domain::Order new user_id $user_id status pending \
           total_cents [$cartService total $items] created_at [clock seconds] \
-          {*}[::trails::domain::pick ::domain::Order [dict filter $info key name email address city zip]]]
+          {*}$info]
         try {
           $order save
           set id [$order prop id]

@@ -11,7 +11,17 @@ test to_cents {} -body {
 test product_validation {} -setup fresh -body {
   catch {[::trails::di::get ProductService] create {name "" price_cents -1 stock 1}} err opts
   lindex [dict get $opts -errorcode] 2
-} -result {name {o nome é obrigatório} price {preço inválido}}
+} -result {name {informe o nome} price_cents {preço inválido}}
+
+test product_types {a number that is not one, and the limits} -setup fresh -body {
+  catch {[::trails::di::get ProductService] create [dict create name [string repeat x 121] price_cents 100 stock dez]} err opts
+  lindex [dict get $opts -errorcode] 2
+} -result {name {o nome deve ter no máximo 120 caracteres} stock {o estoque deve ser um número inteiro}}
+
+test order_form_rules {} -setup fresh -body {
+  catch {[::trails::di::get OrderService] place tok9 1 {name " " email a@b,c@d address Rua city "" zip 1}} err opts
+  lindex [dict get $opts -errorcode] 2
+} -result {name {informe nome} email {e-mail inválido} city {informe cidade} cart {o carrinho está vazio}}
 
 test cart_add_up_to_stock {} -setup fresh -body {
   set id [make_product Caneca 1000 3]
@@ -58,6 +68,6 @@ test order_out_of_stock_rolls_back {} -setup fresh -body {
 test order_validation {} -setup fresh -body {
   catch {[::trails::di::get OrderService] place empty 1 {name "" email nope}} err opts
   dict keys [lindex [dict get $opts -errorcode] 2]
-} -result {name address city zip email cart}
+} -result {name email address city zip cart}
 
 cleanupTests

@@ -1,7 +1,7 @@
 {% extends ../templates/main.html %}
 {% block title %}Pedido #{{order.id}}{% endblock %}
 {% block body %}
-{% if placed %}
+{% if flash.placed %}
 <div class="alert alert-success">Pedido recebido! Enviamos a confirmação para {{order.email}}.</div>
 {% endif %}
 <h1 class="h3">Pedido #{{order.id}}</h1>

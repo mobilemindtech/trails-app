@@ -18,8 +18,7 @@ namespace eval ::controllers {
     method order {req} {
       set order [$orderService detail [req params $req id] [req get $req user_id]]
       if {$order eq ""} { return [my not_found] }
-      my render -model [dict create order $order items [dict get $order items] \
-                          placed [expr {[req query $req placed] ne ""}]]
+      my render -model [dict create order $order items [dict get $order items]]
     }
 
     # GET and POST /account/signup
@@ -29,11 +28,13 @@ namespace eval ::controllers {
       }
       set in [my input $req]
       set info [dict create name [string trim [dict getdef $in name ""]] email [string trim [dict getdef $in email ""]]]
-      set errors {}
-      if {[dict get $info name] eq ""} { lappend errors "informe o nome" }
-      # the address the mails go to: one address, nothing more
-      if {[::trails::mail::addr_spec [dict get $info email]] ne [dict get $info email]} { lappend errors "e-mail inválido" }
-      if {[dict getdef $in password ""] ne [dict getdef $in password2 ""]} { lappend errors "as senhas não conferem" }
+      # the address the mails go to: one address, nothing more (email)
+      set errors [dict values [::trails::validation::check [dict merge $in $info] {
+        name      {required {max_length 120} {label {o nome}}}
+        email     {required email {label e-mail}}
+        password  {required {label {a senha}}}
+        password2 {{confirm password -message {as senhas não conferem}}}
+      }]]
       if {![llength $errors]} {
         try {
           set user [::trails::auth::create_user [dict get $info email] [dict getdef $in password ""] customer \

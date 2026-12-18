@@ -10,15 +10,15 @@ namespace eval ::controllers {
     method index {req} {
       set items [$cartService items [my Cart $req]]
       my render -model [dict create items $items \
-                          total [::shop::money [$cartService total $items]] \
-                          error [req query $req error]]
+                          total [::shop::money [$cartService total $items]]]
     }
 
     method add {req} {
       try {
         $cartService add [my Cart $req] [req params $req id] [my Quantity $req 1]
       } trap {TRAILS VALIDATION} {err opts} {
-        return [my redirect "/cart?error=[my Message $opts]" 303]
+        my flash alert [my Message $opts]
+        return [my redirect /cart 303]
       }
       my redirect /cart 303
     }

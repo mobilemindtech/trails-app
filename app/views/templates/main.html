@@ -31,6 +31,12 @@
       </div>
     </nav>
     <main class="container mb-5">
+{% if flash.notice %}
+      <div class="alert alert-success" role="status">{{flash.notice}}</div>
+{% endif %}
+{% if flash.alert %}
+      <div class="alert alert-warning" role="alert">{{flash.alert}}</div>
+{% endif %}
 {% block body %}{% endblock %}
     </main>
     <footer class="container text-muted small border-top pt-3">Feito com Trails · Tcl 9</footer>

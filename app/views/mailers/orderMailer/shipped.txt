@@ -1,0 +1,5 @@
+Olá, {{order.name}}!
+
+O seu pedido #{{order.id}} foi enviado para {{order.address}}, {{order.city}}.
+
+Obrigado por comprar na {{shop}}.

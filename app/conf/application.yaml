@@ -4,84 +4,99 @@
 log:
   level: info              # debug, info, notice, warn, error
 
+shop:
+  name: Loja Trails
+  url: ${SHOP_URL:-http://localhost:5151}
+  uploads: ./data/uploads  # images of the products, at /public/products/...
+
 web:
   server:
-    port: 5151
-    workers: 1
+    port: ${PORT:-5151}
+    workers: ${WORKERS:-2}
     hostname: 0.0.0.0
     #log: -                # access log: a file, or - for stdout
 
   template:
     views: ./app/views
-    render:
-      file: ::SimpleTemplater::render
-      text: ::SimpleTemplater::renderString
     errors:
-      - status: 404
-        template: 404.html
-      - status: 500
-        template: 500.html
-      - status: '*'
-        template: error.html
+      - {status: 404, template: 404.html}
+      - {status: 500, template: 500.html}
+      - {status: '*', template: error.html}
 
   public:
     assets:
       - ./app/assets
-    extensions: '*' # .js,.css,.png,.jpg
+      - ./data/uploads
+    extensions: .css,.js,.png,.jpg,.webp,.gif,.svg,.woff,.woff2,.ttf,.eot,.map
 
-  # middlewares of tfast (::tfast::middleware), for every path:
-  # "name ?arg ...?", or {path: /api, use: "name ?arg ...?"}
+  # middlewares of tfast (::tfast::middleware)
   middlewares:
     - request_id
     - security_headers
     - origin_check
+    - etag
+    - {path: /api, use: "cors origin *"}
+    - {path: /api, use: "rate_limit limit 120 per 60"}
 
-  # routes besides those of the controllers. handler: Controller.action
-  # or the name of a proc that takes the request
-  #routes:
-  #  - path: /hello
-  #    methods: get
-  #    handler: Index.x2
+  # routes besides those of the controllers: procs of app/handlers
+  routes:
+    - path: /api
+      routes:
+        - {path: /products, handler: ::api::products}
+        - {path: "/products/:id([0-9]+)", handler: ::api::product}
 
-  #websocket:
-  #  path: /ws
-  #  handler: ::websocket_handler   # proc {event sock data}
-
-
-# users in the database (./app.tcl generate auth; ./app.tcl user add NAME -roles admin)
 auth:
   enabled: true
   # signs the sessions; in production AUTH_SECRET is required
   secret: ${AUTH_SECRET:-insecure-dev-secret-change-me-0123456789}
   max_age: 86400
-  secure_cookie: false
+  secure_cookie: ${SECURE_COOKIE:-false}
   login: /login
+  login_view: login.html
   logout: /logout
+  after_logout: /
   home: /
-  issuer: trails-app
-  #rules:
-  #  - path: /reports
-  #    roles: admin,manager
+  issuer: Loja Trails
+  messages:
+    invalid: E-mail ou senha incorretos
+    inactive: Conta desativada
+    otp: Digite o código do aplicativo autenticador
+
+mail:
+  from: "Loja Trails <loja@example.com>"
+  # transport: log in dev (the messages go to the log), test in the tests,
+  # smtp in prod. file writes .eml files in dir
+  #transport: file
+  dir: ./data/mails
+  smtp:
+    host: ${SMTP_HOST:-localhost}
+    port: ${SMTP_PORT:-587}
+    user: ${SMTP_USER}
+    password: ${SMTP_PASSWORD}
+
+jobs:
+  # default: thread (workers in the server), inline in the tests.
+  # process: none in the server, run ./app.tcl jobs
+  #mode: process
+  workers: 1
+  poll: 1
 
 datasource:
   migrations: ./app/migrations
   dev:
     driver: sqlite3
     database: ./data/dev.db
-    pool_size: 1
-    show_sql: false
+    pool_size: 4
     auto_migrate: true
   test:
     driver: sqlite3
     database: ':memory:'
     pool_size: 1
-    show_sql: false
   prod:
-    driver: mysql
-    database: mydb_prod
-    host: localhost
-    port: 3306
-    user: root
-    password: 131054
-    pool_size: 5
-    show_sql: false
+    driver: ${DB_DRIVER:-mysql}
+    database: ${DB_NAME:-shop}
+    host: ${DB_HOST:-localhost}
+    port: ${DB_PORT:-3306}
+    user: ${DB_USER:-shop}
+    password: ${DB_PASSWORD}
+    pool_size: 10

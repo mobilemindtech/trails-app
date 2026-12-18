@@ -1,0 +1,33 @@
+{% extends ../templates/main.html %}
+{% block title %}Segurança{% endblock %}
+{% block body %}
+<div class="login-box mx-auto">
+  <h1 class="h3 mb-3">Verificação em duas etapas</h1>
+{% if required %}
+  <div class="alert alert-warning">O painel de administração exige a verificação em duas etapas.</div>
+{% endif %}
+{% if error %}
+  <div class="alert alert-danger">{{error}}</div>
+{% endif %}
+{% if totp_on %}
+  <p class="text-success"><i class="fa fa-check"></i> Ativa: o login pede o código do aplicativo.</p>
+  <form method="post" action="/account/disable_2fa">
+    <div class="mb-3"><label class="form-label" for="code">Código atual, para desativar</label>
+      <input id="code" name="code" class="form-control" inputmode="numeric" pattern="[0-9]{6}" required autocomplete="one-time-code"></div>
+    <button class="btn btn-outline-danger">Desativar</button>
+  </form>
+{% else %}
+  <ol>
+    <li>No Google Authenticator (ou Authy, 1Password...), adicione uma conta com a chave:
+      <div class="font-monospace fs-5 my-2 user-select-all">{{secret}}</div>
+      ou, no celular, <a href="{{uri}}">abra este link</a>.</li>
+    <li>Digite o código de 6 dígitos que o aplicativo mostra:</li>
+  </ol>
+  <form method="post" action="/account/enable_2fa">
+    <input type="hidden" name="secret" value="{{secret}}">
+    <div class="mb-3"><input name="code" class="form-control" inputmode="numeric" pattern="[0-9]{6}" required autocomplete="one-time-code" autofocus></div>
+    <button class="btn btn-primary">Ativar</button>
+  </form>
+{% endif %}
+</div>
+{% endblock %}

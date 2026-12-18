@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Loja Trails{% endblock %}</title>
+    <link rel="stylesheet" href="/public/vendor/bootstrap-5.3.3/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/public/css/main.css">
+  </head>
+  <body>
+    <nav class="navbar bg-body-tertiary border-bottom mb-4">
+      <div class="container"><a class="navbar-brand fw-bold" href="/">Loja Trails</a></div>
+    </nav>
+    <main class="container mb-5">
+{% block body %}{% endblock %}
+    </main>
+  </body>
+</html>

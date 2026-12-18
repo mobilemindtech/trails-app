@@ -1,0 +1,9 @@
+{% extends ../templates/main.html %}
+{% block title %}Novo produto{% endblock %}
+{% block body %}
+<h1 class="h3 mb-4"><a href="/admin/products" class="text-decoration-none">Produtos</a> / Novo</h1>
+<form method="post" action="/admin/products" enctype="multipart/form-data" class="col-md-8">
+{% include form.html %}
+  <button class="btn btn-primary">Salvar</button>
+</form>
+{% endblock %}

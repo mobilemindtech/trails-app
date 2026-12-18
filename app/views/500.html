@@ -1,12 +1,10 @@
-{% extends templates/main.html %}
-
-{% block title %}Trails :: error{% endblock %}
-
+{% extends templates/simple.html %}
+{% block title %}Erro{% endblock %}
 {% block body %}
 <h1>500</h1>
-<p class="lead">Something went wrong.</p>
+<p class="lead">Algo deu errado. Tente de novo em instantes.</p>
 {% if error %}
-<pre class="text-start small bg-black p-3">{{error}}</pre>
+<pre class="small text-danger">{{error}}</pre>
 {% endif %}
-<p><a href="/" class="btn btn-light">Home</a></p>
+<p><a href="/" class="btn btn-primary">Voltar à loja</a></p>
 {% endblock %}

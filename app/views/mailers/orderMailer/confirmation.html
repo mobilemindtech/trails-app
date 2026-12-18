@@ -1,0 +1,9 @@
+<p>Olá, {{order.name}}!</p>
+<p>Recebemos o seu pedido <strong>#{{order.id}}</strong> na {{shop}}:</p>
+<table cellpadding="4">
+{% for it in items %}
+  <tr><td>{{it.quantity}} × {{it.name}}</td><td align="right">{{it.subtotal}}</td></tr>
+{% endfor %}
+  <tr><td><strong>Total</strong></td><td align="right"><strong>{{order.total}}</strong></td></tr>
+</table>
+<p>Entrega: {{order.address}}, {{order.city}} ({{order.zip}}).</p>

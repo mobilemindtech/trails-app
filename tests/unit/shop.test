@@ -1,0 +1,63 @@
+source [file join [file dirname [file dirname [file normalize [info script]]]] helper.tcl]
+
+test money {} -body {
+  lmap c {0 5 1234 100000 123456789 -250} { ::shop::money $c }
+} -result {{R$ 0,00} {R$ 0,05} {R$ 12,34} {R$ 1.000,00} {R$ 1.234.567,89} {-R$ 2,50}}
+
+test to_cents {} -body {
+  lmap t {12,34 12.34 1.234,56 49 "R$ 9,9" abc "" 1,234} { ::shop::to_cents $t }
+} -result {1234 1234 123456 4900 990 {} {} {}}
+
+test product_validation {} -setup fresh -body {
+  catch {[::trails::di::get ProductService] create {name "" price_cents -1 stock 1}} err opts
+  lindex [dict get $opts -errorcode] 2
+} -result {name {o nome é obrigatório} price {preço inválido}}
+
+test cart_add_up_to_stock {} -setup fresh -body {
+  set id [make_product Caneca 1000 3]
+  set cart [::trails::di::get CartService]
+  $cart add tok1 $id 2
+  $cart add tok1 $id 5
+  set items [$cart items tok1]
+  list [$cart count tok1] [dict get [lindex $items 0] subtotal] [::shop::money [$cart total $items]]
+} -result {3 {R$ 30,00} {R$ 30,00}}
+
+test cart_unavailable {} -setup fresh -body {
+  set id [make_product Velho 1000 5 0]
+  catch {[::trails::di::get CartService] add tok1 $id 1} err
+  set err
+} -result {invalid: produto indisponível}
+
+test order_place {stock, cart and the confirmation by mail} -setup fresh -body {
+  set a [make_product A 1000 5]
+  set b [make_product B 250 10]
+  set cart [::trails::di::get CartService]
+  $cart add tok2 $a 2
+  $cart add tok2 $b 4
+  set uid [$::tcldb::ds insert app_user {username_ x@y.com password_ x roles_ customer}]
+  set id [[::trails::di::get OrderService] place tok2 $uid {name Ana email ana@x.com address {Rua 1} city Recife zip 50000}]
+  set m [lindex [mails] 0]
+  list [stock_of $a] [stock_of $b] [$cart count tok2] \
+    [$::tcldb::ds select_one {select total_cents_, status_ from shop_order where id_ = :id} [dict create id $id]] \
+    [dict get $m to] [dict get $m subject] [regexp {Total: R\$ 30,00} [dict get $m text]]
+} -result {3 6 0 {3000 pending} ana@x.com {Pedido #1 recebido} 1}
+
+test order_out_of_stock_rolls_back {} -setup fresh -body {
+  set a [make_product A 1000 5]
+  set b [make_product B 250 1]
+  set cart [::trails::di::get CartService]
+  $cart add tok3 $a 2
+  $cart add tok3 $b 1
+  # someone bought the last B meanwhile
+  $::tcldb::ds exec {update product set stock_ = 0 where id_ = :id} [dict create id $b]
+  set uid [$::tcldb::ds insert app_user {username_ z@y.com password_ x roles_ customer}]
+  catch {[::trails::di::get OrderService] place tok3 $uid {name Ana email ana@x.com address R city C zip 1}} err
+  list $err [stock_of $a] [$::tcldb::ds select_one {select count(*) from shop_order}] [$cart count tok3] [llength [mails]]
+} -result {{invalid: sem estoque de B} 5 0 3 0}
+
+test order_validation {} -setup fresh -body {
+  catch {[::trails::di::get OrderService] place empty 1 {name "" email nope}} err opts
+  dict keys [lindex [dict get $opts -errorcode] 2]
+} -result {name address city zip email cart}
+
+cleanupTests

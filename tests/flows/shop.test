@@ -1,0 +1,62 @@
+source [file join [file dirname [file dirname [file normalize [info script]]]] helper.tcl]
+
+test storefront {} -setup fresh -body {
+  make_product "Caneca Tcl" 4990 3
+  make_product Escondido 100 1 0
+  set r [request GET /]
+  list [st $r] [regexp {Caneca Tcl} [body $r]] [regexp {Escondido} [body $r]] [regexp {R\$ 49,90} [body $r]]
+} -result {200 1 0 1}
+
+test cart_cookie {the first visit gets a cart} -setup fresh -body {
+  set id [make_product Caneca 4990 3]
+  set r [request POST /cart/add/$id -form {quantity 2}]
+  set cookie [lindex [split [::trails::testing::header $r set-cookie] {;}] 0]
+  set cart [request GET /cart -headers [list cookie $cookie]]
+  list [st $r] [location $r] [string match cart=* $cookie] [regexp {R\$ 99,80} [body $cart]]
+} -result {303 /cart 1 1}
+
+test checkout_needs_login {} -setup fresh -body {
+  set r [request GET /checkout]
+  list [st $r] [location $r]
+} -result {303 /login?next=%2Fcheckout}
+
+test signup {a session and the welcome mail} -setup fresh -body {
+  set r [request POST /account/signup -form {name Ana email ana@x.com password senha-123 password2 senha-123}]
+  set again [request POST /account/signup -form {name Ana email ana@x.com password senha-123 password2 senha-123}]
+  list [st $r] [string match trails_session=* [::trails::testing::header $r set-cookie]] \
+    [dict get [lindex [mails] 0] subject] [st $again] [regexp {já existe} [body $again]]
+} -result {303 1 Bem-vindo(a)! 422 1}
+
+test checkout_flow {} -setup fresh -body {
+  set id [make_product Caneca 4990 3]
+  set session [make_user ana@x.com]
+  set cookie "$session; cart=abcdefghijklmnopqrstuv"
+  request POST /cart/add/$id -form {quantity 1} -headers [list cookie $cookie]
+  set page [request GET /checkout -headers [list cookie $cookie]]
+  set r [request POST /checkout/place -headers [list cookie $cookie] \
+           -form {name Ana email ana@x.com address {Rua 1} city Recife zip 5000}]
+  set order [request GET [location $r] -headers [list cookie $cookie]]
+  set other [request GET [location $r] -headers [list cookie [make_user bob@x.com]]]
+  list [st $page] [st $r] [location $r] [regexp {Pedido recebido} [body $order]] [st $other] [stock_of $id]
+} -result {200 303 /account/order/1?placed=1 1 404 2}
+
+test admin_needs_role_and_2fa {} -setup fresh -body {
+  set customer [request GET /admin -headers [list cookie [make_user c@x.com]]]
+  set no2fa [request GET /admin -headers [list cookie [make_user a@x.com admin]]]
+  set ok [request GET /admin -headers [list cookie [make_user b@x.com admin [::trails::auth::totp::secret]]]]
+  list [st $customer] [st $no2fa] [location $no2fa] [st $ok] [regexp {Últimos pedidos} [body $ok]]
+} -result {403 303 /account/security?required=1 200 1}
+
+test admin_product {create with the price in reais} -setup fresh -body {
+  set admin [list cookie [make_user b@x.com admin [::trails::auth::totp::secret]]]
+  set r [request POST /admin/products -headers $admin -form {name Boné price 59,90 stock 5 active 1 description x}]
+  set bad [request POST /admin/products -headers $admin -form {name Boné price abc stock 5 active 1}]
+  list [st $r] [$::tcldb::ds select_one {select name_, price_cents_ from product}] [st $bad] [regexp {preço inválido} [body $bad]]
+} -result {303 {Boné 5990} 422 1}
+
+test api_products {} -setup fresh -body {
+  make_product Caneca 4990 3
+  list [body [request GET /api/products]] [st [request GET /api/products/99]]
+} -result {{[{"id":1,"name":"Caneca","price_cents":4990,"stock":3,"image":""}]} 404}
+
+cleanupTests

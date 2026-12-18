@@ -1,0 +1,41 @@
+{% extends ../templates/main.html %}
+{% block title %}Carrinho{% endblock %}
+{% block body %}
+<h1 class="h3 mb-4">Carrinho</h1>
+{% if error %}
+<div class="alert alert-warning">{{error}}</div>
+{% endif %}
+{% if items %}
+<table class="table align-middle">
+  <thead><tr><th>Produto</th><th>Preço</th><th>Quantidade</th><th class="text-end">Subtotal</th><th></th></tr></thead>
+  <tbody>
+{% for it in items %}
+    <tr>
+      <td><a href="/product/{{it.product_id}}">{{it.name}}</a></td>
+      <td>{{it.price}}</td>
+      <td>
+        <form method="post" action="/cart/quantity/{{it.product_id}}" class="d-flex gap-2">
+          <input type="number" name="quantity" value="{{it.quantity}}" min="0" max="{{it.stock}}" class="form-control form-control-sm qty">
+          <button class="btn btn-sm btn-outline-secondary">Atualizar</button>
+        </form>
+      </td>
+      <td class="text-end">{{it.subtotal}}</td>
+      <td class="text-end">
+        <form method="post" action="/cart/remove/{{it.product_id}}">
+          <button class="btn btn-sm btn-outline-danger" title="Remover"><i class="fa fa-trash"></i></button>
+        </form>
+      </td>
+    </tr>
+{% endfor %}
+  </tbody>
+  <tfoot><tr><th colspan="3">Total</th><th class="text-end">{{total}}</th><th></th></tr></tfoot>
+</table>
+<div class="d-flex justify-content-between">
+  <a href="/" class="btn btn-outline-secondary">Continuar comprando</a>
+  <a href="/checkout" class="btn btn-primary">Finalizar compra</a>
+</div>
+{% else %}
+<p class="text-muted">O carrinho está vazio.</p>
+<a href="/" class="btn btn-primary">Ver produtos</a>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends ../templates/main.html %}
+{% block title %}Produtos{% endblock %}
+{% block body %}
+<div class="d-flex align-items-center mb-4">
+  <h1 class="h3 me-auto mb-0"><a href="/admin" class="text-decoration-none">Admin</a> / Produtos</h1>
+  <a href="/admin/products/create" class="btn btn-primary"><i class="fa fa-plus"></i> Novo produto</a>
+</div>
+<table class="table align-middle">
+  <thead><tr><th></th><th>Nome</th><th>Preço</th><th>Estoque</th><th>Ativo</th><th></th></tr></thead>
+  <tbody>
+{% for p in products %}
+    <tr>
+      <td style="width:4rem">
+{% if p.image_url %}
+        <img src="{{p.image_url}}" class="rounded product-img" style="width:3.5rem" alt="">
+{% endif %}
+      </td>
+      <td>{{p.name}}</td>
+      <td>{{p.price}}</td>
+      <td>{{p.stock}}</td>
+      <td>
+{% if p.active %}
+        <i class="fa fa-check text-success"></i>
+{% endif %}
+      </td>
+      <td class="text-end">
+        <a href="/admin/products/{{p.id}}/edit" class="btn btn-sm btn-outline-primary">Editar</a>
+        <form method="post" action="/admin/products/{{p.id}}" class="d-inline">
+          <input type="hidden" name="_method" value="DELETE">
+          <button class="btn btn-sm btn-outline-danger" onclick="return confirm('Excluir {{p.name}}?')">Excluir</button>
+        </form>
+      </td>
+    </tr>
+{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

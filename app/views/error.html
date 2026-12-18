@@ -1,9 +1,7 @@
-{% extends templates/main.html %}
-
-{% block title %}Trails :: {{status}}{% endblock %}
-
+{% extends templates/simple.html %}
+{% block title %}{{status}}{% endblock %}
 {% block body %}
 <h1>{{status}}</h1>
 <p class="lead">{{message}}</p>
-<p><a href="/" class="btn btn-light">Home</a></p>
+<p><a href="/" class="btn btn-primary">Voltar à loja</a></p>
 {% endblock %}

@@ -1,0 +1,9 @@
+Olá, {{order.name}}!
+
+Recebemos o seu pedido #{{order.id}} na {{shop}}.
+{% for it in items %}
+{{it.quantity}} x {{it.name}}: {{it.subtotal}}
+{% endfor %}
+Total: {{order.total}}
+
+Entrega: {{order.address}}, {{order.city}} ({{order.zip}}).

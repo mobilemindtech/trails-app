@@ -1,65 +1,37 @@
 <!doctype html>
-<html lang="en" class="h-100">
+<html lang="pt-BR">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>
-      {% block title %}TCL :: Trails{% endblock %}
-    </title>
-
+    <title>{% block title %}{{shop}}{% endblock %}</title>
+    <link rel="stylesheet" href="/public/vendor/bootstrap-5.3.3/css/bootstrap.min.css">
     <link rel="stylesheet" href="/public/vendor/fonts/font-awesome-4.7.0/css/font-awesome.min.css">
-    <link rel="stylesheet"  href="/public/vendor/bootstrap-5.3.3/css/bootstrap.min.css">
-    <link rel="stylesheet"  href="/public/css/main.css">
-    
-
-    <style>
-      .bd-placeholder-img {
-        font-size: 1.125rem;
-        text-anchor: middle;
-        -webkit-user-select: none;
-        -moz-user-select: none;
-        user-select: none;
-      }
-
-      @media (min-width: 768px) {
-        .bd-placeholder-img-lg {
-          font-size: 3.5rem;
-        }
-      }
-    </style>
-
-    
+    <link rel="stylesheet" href="/public/css/main.css">
   </head>
-  <body class="d-flex h-100 text-center text-white bg-dark">
-    
-    <div class="cover-container d-flex w-100 h-100 p-3 mx-auto flex-column">
-      <header class="mb-auto">
-        <div>
-          <h3 class="float-md-start mb-0">trails</h3>
-          <nav class="nav nav-masthead justify-content-center float-md-end">
-{% if controller == "person" %}
-            <a class="nav-link" href="/">Home</a>
-            <a class="nav-link active" aria-current="page" href="/person">People</a>
-{% else %}
-            <a class="nav-link active" aria-current="page" href="/">Home</a>
-            <a class="nav-link" href="/person">People</a>
+  <body>
+    <nav class="navbar navbar-expand bg-body-tertiary border-bottom mb-4">
+      <div class="container">
+        <a class="navbar-brand fw-bold" href="/">{{shop}}</a>
+        <div class="navbar-nav ms-auto align-items-center gap-2">
+{% if is_admin %}
+          <a class="nav-link" href="/admin"><i class="fa fa-cog"></i> Admin</a>
 {% endif %}
-          </nav>
+{% if user %}
+          <a class="nav-link" href="/account"><i class="fa fa-user"></i> {{user}}</a>
+          <form method="post" action="/logout" class="d-inline">
+            <button class="btn btn-link nav-link">Sair</button>
+          </form>
+{% else %}
+          <a class="nav-link" href="/login">Entrar</a>
+          <a class="nav-link" href="/account/signup">Criar conta</a>
+{% endif %}
+          <a class="btn btn-primary btn-sm" href="/cart"><i class="fa fa-shopping-cart"></i> Carrinho <span class="badge text-bg-light">{{cart_count}}</span></a>
         </div>
-      </header>
-
-      <main class="px-3">
-        {% block body %}{% endblock %}
-      </main>
-
-      <footer class="mt-auto text-white-50">
-        <p>trails template</p>
-      </footer>
-    </div>
-
-
-    <script type="text/javascript"  src="/public/vendor/lib/jquery-3.7.1.min.js"></script>
-    <script type="text/javascript"  src="/public/vendor/bootstrap-5.3.3/js/bootstrap.min.js"></script>
-    <script type="text/javascript"  src="/public/js/main.js"></script>    
+      </div>
+    </nav>
+    <main class="container mb-5">
+{% block body %}{% endblock %}
+    </main>
+    <footer class="container text-muted small border-top pt-3">Feito com Trails · Tcl 9</footer>
   </body>
 </html>

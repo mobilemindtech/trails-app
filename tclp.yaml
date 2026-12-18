@@ -2,17 +2,17 @@
 
 app:
   name: trails-app
-  description: TCL on Rails
+  description: Trails example - a small shop
   entrypoint: ./app.tcl
   testdir: ./tests
 
 dependencies:
-  - https://github.com/mobilemindtec/trails.git
+  - https://github.com/mobilemindtech/trails.git
   - https://github.com/mobilemindtech/tfast.git
   - https://github.com/mobilemindtech/tcldb.git
   - https://github.com/mobilemindtech/tcl-sjson.git
   - https://github.com/mobilemindtech/tcl-tools.git
-  - https://github.com/mobilemindtec/tcl-simple-templater.git
+  - https://github.com/mobilemindtech/tcl-simple-templater.git
 
 requirements:
   packages:
@@ -22,6 +22,9 @@ requirements:
     - yaml
     - tdbc
     - tdbc::sqlite3
+    - smtp
+    - mime
+    - tls
   cmds:
 
 build:

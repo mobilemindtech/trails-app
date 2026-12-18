@@ -1,0 +1,41 @@
+{% extends ../templates/main.html %}
+{% block title %}Finalizar compra{% endblock %}
+{% block body %}
+<h1 class="h3 mb-4">Finalizar compra</h1>
+<div class="row g-5">
+  <div class="col-md-7">
+{% if messages %}
+    <div class="alert alert-danger">
+{% for m in messages %}
+      <div>{{m}}</div>
+{% endfor %}
+    </div>
+{% endif %}
+    <form method="post" action="/checkout/place">
+      <div class="mb-3"><label class="form-label" for="name">Nome</label>
+        <input id="name" name="name" value="{{info.name}}" class="form-control" required></div>
+      <div class="mb-3"><label class="form-label" for="email">E-mail</label>
+        <input id="email" type="email" name="email" value="{{info.email}}" class="form-control" required></div>
+      <div class="mb-3"><label class="form-label" for="address">Endereço</label>
+        <input id="address" name="address" value="{{info.address}}" class="form-control" required></div>
+      <div class="row">
+        <div class="col-8 mb-3"><label class="form-label" for="city">Cidade</label>
+          <input id="city" name="city" value="{{info.city}}" class="form-control" required></div>
+        <div class="col-4 mb-3"><label class="form-label" for="zip">CEP</label>
+          <input id="zip" name="zip" value="{{info.zip}}" class="form-control" required></div>
+      </div>
+      <p class="text-muted small">Pagamento na entrega (loja de exemplo).</p>
+      <button class="btn btn-primary btn-lg">Confirmar pedido · {{total}}</button>
+    </form>
+  </div>
+  <div class="col-md-5">
+    <h2 class="h5">Resumo</h2>
+    <ul class="list-group">
+{% for it in items %}
+      <li class="list-group-item d-flex justify-content-between"><span>{{it.quantity}} × {{it.name}}</span><span>{{it.subtotal}}</span></li>
+{% endfor %}
+      <li class="list-group-item d-flex justify-content-between fw-bold"><span>Total</span><span>{{total}}</span></li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

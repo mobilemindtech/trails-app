@@ -1,0 +1,10 @@
+{% extends ../templates/main.html %}
+{% block title %}Admin{% endblock %}
+{% block body %}
+<div class="d-flex gap-2 mb-4">
+  <h1 class="h3 me-auto mb-0">Admin</h1>
+  <a href="/admin/products" class="btn btn-outline-primary">Produtos</a>
+  <a href="/admin/orders" class="btn btn-outline-primary">Pedidos</a>
+</div>
+{{content|safe}}
+{% endblock %}

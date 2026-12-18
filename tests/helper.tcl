@@ -44,5 +44,6 @@ proc stock_of {id} {
 
 proc fresh {} {
   reset_database
+  ::trails::cache::clear
   clear_mails
 }

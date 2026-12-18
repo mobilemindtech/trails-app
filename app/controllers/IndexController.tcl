@@ -8,12 +8,8 @@ namespace eval ::controllers {
     }
 
     method index {req} {
-      set products [$productService visible]
-      try {
-        my render -model [dict create products [lmap p $products { $productService view $p }]]
-      } finally {
-        foreach p $products { $p destroy }
-      }
+      set page [$productService catalog $req]
+      my render -model [dict create products [dict get $page items] page $page]
     }
 
     method product {req} {

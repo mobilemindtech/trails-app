@@ -24,4 +24,5 @@
 {% if not products %}
 <p class="text-muted">Nenhum produto ainda.</p>
 {% endif %}
+<div class="mt-4 d-flex justify-content-center">{{page|pager|safe}}</div>
 {% endblock %}

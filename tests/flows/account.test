@@ -1,0 +1,97 @@
+# The account flows of auth: a new password, the confirmation, the lockout
+source [file join [file dirname [file dirname [file normalize [info script]]]] helper.tcl]
+
+proc link_of {mail} {
+  regexp {(http\S+)} [dict get $mail text] -> url
+  return $url
+}
+proc path_of {url} { regsub {^https?://[^/]+} $url "" }
+proc login {email password} {
+  # the limit of tries per address of /login is not what these test
+  catch {tsv::unset tfast_rl_trails_login}
+  request POST /login -form [list username $email password $password]
+}
+
+test forgot_same_answer {the same page whether the account exists or not} -setup {
+  fresh
+  make_user ana@x.com
+} -body {
+  set a [request POST /password/forgot -form {username ana@x.com}]
+  set b [request POST /password/forgot -form {username nobody@x.com}]
+  list [st $a] [st $b] [expr {[body $a] eq [body $b]}] [llength [mails]] \
+    [dict get [lindex [mails] 0] to] [dict get [lindex [mails] 0] subject]
+} -result {200 200 1 1 ana@x.com {Sua nova senha}}
+
+test reset_flow {the link of the mail; a new password; the link works once} -setup {
+  fresh
+  make_user ana@x.com
+} -body {
+  request POST /password/forgot -form {username ANA@x.com} -headers {host evil.example}
+  set url [link_of [lindex [mails] 0]]
+  set token [lindex [split $url =] end]
+  set page [request GET [path_of $url]]
+  set bad [request POST /password/reset -form [list token $token password nova-senha-1 password2 outra]]
+  set ok [request POST /password/reset -form [list token $token password nova-senha-1 password2 nova-senha-1]]
+  set again [request GET [path_of $url]]
+  list [string match http://localhost:3000/password/reset?token=* $url] [st $page] \
+    [regexp {name="token"} [body $page]] [st $bad] [regexp {não são iguais} [body $bad]] \
+    [st $ok] [location $ok] [st $again] \
+    [st [login ana@x.com senha-1234]] [st [login ana@x.com nova-senha-1]]
+} -result {1 200 1 422 1 303 /login 400 401 303}
+
+test reset_bad_tokens {} -setup {
+  fresh
+  make_user ana@x.com
+} -body {
+  set u [::trails::auth::find_user ana@x.com]
+  set good [::trails::auth::account::token reset $u]
+  set old [::trails::auth::account::token reset $u -10]
+  set confirm [::trails::auth::account::token confirm $u]
+  $u destroy
+  lassign [split $good .] p id exp sig
+  list [st [request GET /password/reset?token=$old]] [st [request GET /password/reset?token=$confirm]] \
+    [st [request GET /password/reset?token=reset.$id.[expr {$exp + 1000}].$sig]] \
+    [st [request GET /password/reset?token=x]] [st [request GET /password/reset?token=$good]]
+} -result {400 400 400 400 200}
+
+test lockout {after 5 wrong passwords, even the right one waits} -setup {
+  fresh
+  make_user ana@x.com
+  ::trails::cache::clear
+} -body {
+  set r {}
+  for {set i 0} {$i < 5} {incr i} { lappend r [st [login ana@x.com errada]] }
+  set locked [login ana@x.com senha-1234]
+  lappend r [st $locked] [regexp {muitas senhas erradas} [body $locked]]
+  # another account is not locked; nor a username that does not exist tells
+  lappend r [st [login nobody@x.com x]]
+  ::trails::cache::clear
+  lappend r [st [login ana@x.com senha-1234]]
+} -cleanup { ::trails::cache::clear } -result {401 401 401 401 401 401 1 401 303}
+
+test lockout_reset_by_login {a right password clears the count} -setup {
+  fresh
+  make_user ana@x.com
+  ::trails::cache::clear
+} -body {
+  for {set i 0} {$i < 4} {incr i} { login ana@x.com errada }
+  login ana@x.com senha-1234
+  for {set i 0} {$i < 4} {incr i} { login ana@x.com errada }
+  st [login ana@x.com senha-1234]
+} -cleanup { ::trails::cache::clear } -result 303
+
+test confirm_email {no login before the link; the link confirms it} -setup {
+  fresh
+  ::trails::configs::config set auth confirm_email true
+} -body {
+  request POST /account/signup -form {name Ana email ana@x.com password senha-123 password2 senha-123}
+  set mail [lindex [lsearch -inline -index 0 [lmap m [mails] { list [dict get $m subject] $m }] {Confirme*}] 1]
+  set before [login ana@x.com senha-123]
+  set c [request GET [path_of [link_of $mail]]]
+  set reuse [request GET [path_of [link_of $mail]]]
+  list [st $before] [regexp {confirme seu e-mail} [body $before]] [st $c] [location $c] [st $reuse] \
+    [st [login ana@x.com senha-123]]
+} -cleanup {
+  ::trails::configs::config set auth confirm_email false
+} -result {401 1 303 /login 400 303}
+cleanupTests

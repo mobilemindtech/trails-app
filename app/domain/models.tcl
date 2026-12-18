@@ -21,6 +21,7 @@ namespace eval ::domain {
         session_version {{session_version_ int}}
         name        {{name_ string}         {json name str}}
         created_at  {{created_at_ int}}
+        confirmed_at {{confirmed_at_ int}}
       }
     }
   }

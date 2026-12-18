@@ -13,12 +13,19 @@ namespace eval ::controllers {
     }
 
     method index {req} {
-      set products [$productService list -orderby name]
+      set page [my paginate $req $productService -orderby name -per 25 -objects 1]
+      set products [dict get $page items]
       try {
-        my render -model [dict create products [lmap p $products { $productService view $p }]]
+        my render -model [dict create products [lmap p $products { $productService view $p }] page $page]
       } finally {
         foreach p $products { $p destroy }
       }
+    }
+
+    method delete {req} {
+      set resp [my Scaffold_delete $req]
+      $productService changed
+      return $resp
     }
 
     method show {req} {
@@ -68,6 +75,7 @@ namespace eval ::controllers {
     }
 
     method WithImage {req p} {
+      $productService changed
       try {
         set upload [my Upload $req]
         if {$upload ne ""} {

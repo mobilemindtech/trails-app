@@ -50,6 +50,8 @@ namespace eval ::controllers {
       }
       try {
         set resp [::trails::auth::start_session [my redirect / 303] $user]
+        # the link to confirm the e-mail (auth.confirm_email: login only after it)
+        ::trails::auth::account::send_confirmation $user
       } finally {
         $user destroy
       }

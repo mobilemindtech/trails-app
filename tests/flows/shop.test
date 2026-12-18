@@ -24,8 +24,8 @@ test signup {a session and the welcome mail} -setup fresh -body {
   set r [request POST /account/signup -form {name Ana email ana@x.com password senha-123 password2 senha-123}]
   set again [request POST /account/signup -form {name Ana email ana@x.com password senha-123 password2 senha-123}]
   list [st $r] [string match trails_session=* [::trails::testing::header $r set-cookie]] \
-    [dict get [lindex [mails] 0] subject] [st $again] [regexp {já existe} [body $again]]
-} -result {303 1 Bem-vindo(a)! 422 1}
+    [lsort [lmap m [mails] { dict get $m subject }]] [st $again] [regexp {já existe} [body $again]]
+} -result {303 1 {Bem-vindo(a)! {Confirme seu e-mail}} 422 1}
 
 test checkout_flow {} -setup fresh -body {
   set id [make_product Caneca 4990 3]
@@ -82,5 +82,24 @@ test api_products {} -setup fresh -body {
   make_product Caneca 4990 3
   list [body [request GET /api/products]] [st [request GET /api/products/99]]
 } -result {{[{"id":1,"name":"Caneca","price_cents":4990,"stock":3,"image":""}]} 404}
+
+test catalog_pages {12 per page, the pager; the cache is new after a change} -setup fresh -body {
+  for {set i 1} {$i <= 14} {incr i} { make_product [format P%02d $i] 1000 1 }
+  set a [request GET /]
+  set b [request GET /?page=2]
+  # a product changed outside the admin: the page in the cache stays...
+  $::tcldb::ds exec {update product set name_ = 'P01 novo' where name_ = 'P01'}
+  set c [request GET /]
+  # ...until the catalog changes (the admin calls it)
+  [::trails::di::get ProductService] changed
+  set d [request GET /]
+  list [regexp -all {class="card h-100"} [body $a]] [regexp -all {class="card h-100"} [body $b]] \
+    [regexp {href="/\?page=2"} [body $a]] [regexp {P01 novo} [body $c]] [regexp {P01 novo} [body $d]]
+} -result {12 2 1 0 1}
+
+test assets_versioned {the layout links the CSS with its version, cached for a year} -setup fresh -body {
+  regexp {href="(/public/css/main.css\?v=[0-9a-f]{10})"} [body [request GET /]] -> url
+  ::trails::testing::header [request GET $url] cache-control
+} -result {public, max-age=31536000, immutable}
 
 cleanupTests

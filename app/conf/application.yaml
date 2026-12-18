@@ -93,6 +93,13 @@ auth:
   after_logout: /
   home: /
   issuer: Loja Trails
+  # the links of the mails (new password, confirmation of the e-mail)
+  base_url: ${BASE_URL:-http://localhost:3000}
+  password_reset: /password
+  password_forgot_view: password_forgot.html
+  password_reset_view: password_reset.html
+  confirm_email: ${CONFIRM_EMAIL:-false}
+  lockout: {attempts: 5, minutes: 15}
   messages:
     invalid: E-mail ou senha incorretos
     inactive: Conta desativada

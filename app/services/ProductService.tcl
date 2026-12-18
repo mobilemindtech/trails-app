@@ -18,6 +18,28 @@ namespace eval ::services {
       my list {active = 1} {} -orderby name
     }
 
+    # A page of the catalog (views of the products), kept in the cache for a
+    # minute. The key has the version of the catalog: a change of a product
+    # (changed) makes every page new at once, in every worker
+    method catalog {req} {
+      set v [::trails::cache::get catalog:version 0]
+      lassign [::trails::pagination::of $req 12] page per
+      set r [::trails::cache::fetch catalog:$v:$page:$per 60 {
+        set r [my paginate $page $per {active = 1} {} -orderby name]
+        dict set r items [lmap p [dict get $r items] {
+          set view [my view $p]
+          $p destroy
+          set view
+        }]
+        set r
+      }]
+      ::trails::pagination::links $req $r
+    }
+
+    method changed {} {
+      ::trails::cache::incr catalog:version
+    }
+
     # Save an uploaded image (a dict of req files: name filename type data)
     # as the image of the product, at /public/products/<file>
     # Raise a validation error when the upload is not an image we take

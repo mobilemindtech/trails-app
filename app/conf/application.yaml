@@ -69,7 +69,8 @@ session:
 
 # plugins of trails
 plugins:
-  # Tcl in the server at /console: admins with the second factor
+  # Tcl in the server at /console: admins with the second factor. With
+  # CONSOLE=true in production, it asks for a code of the authenticator
   console:
     enabled: ${CONSOLE:-dev}
     setup: /account/security

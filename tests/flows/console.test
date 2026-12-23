@@ -1,0 +1,31 @@
+# The console on (CONSOLE=true), as a production site can have it
+set ::env(CONSOLE) true
+source [file join [file dirname [file dirname [file normalize [info script]]]] helper.tcl]
+
+proc prod {} { fresh; ::trails::configs::setenv prod }
+proc run {cookie} {
+  request POST /console/run -json {{"code":"::domain::Product count"}} -headers [list cookie $cookie]
+}
+
+test console_production_without_2fa {the page where it is turned on; no runs} -setup prod -cleanup {
+  ::trails::configs::setenv test
+} -body {
+  set c [make_user admin@example.com admin]
+  set page [request GET /console -headers [list cookie $c]]
+  list [st $page] [location $page] [st [run $c]]
+} -result {303 /account/security 403}
+
+test console_production_asks_for_the_code {then the console opens} -setup prod -cleanup {
+  ::trails::configs::setenv test
+} -body {
+  set secret [::trails::auth::totp::secret]
+  set c [make_user admin@example.com admin $secret]
+  set page [request GET /console -headers [list cookie $c]]
+  set before [st [run $c]]
+  set ok [request POST /console/verify -headers [list cookie $c] -form [list code [::trails::auth::totp::code $secret]]]
+  set k ""
+  foreach {h v} [dict get $ok headers] { regexp {^(trails_console=[^;]*)} $v -> k }
+  list [regexp {Código do autenticador} [body $page]] $before [st $ok] [location $ok] [st [run "$c; $k"]]
+} -result {1 403 303 /console 200}
+
+cleanupTests

@@ -74,7 +74,7 @@ See [Getting started](https://mobilemindtech.github.io/trails/getting-started.ht
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`            | admin created at start, if it does not exist |
 | `WORKERS`                                  | HTTP threads (default 2)          |
 | `METRICS_TOKEN`                            | token for `/metrics` (Prometheus) |
-| `CONSOLE`                                  | where the console is on: `dev` (default), `true` or `false` |
+| `CONSOLE`                                  | where the console is on: `dev` (default), `true` or `false`. In production it always asks for a code of the authenticator |
 
 In dev the database is `./data/dev.db` (SQLite, in WAL mode), and the
 migrations run at start.
